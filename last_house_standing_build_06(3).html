@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LAST HOUSE STANDING — KING KITA MEDIA GROUP</title>
+<style>
+:root{--gold:#d8ad57;--red:#a52a2a;--ink:#090b0d;--panel:#12171c}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080a0c;color:#eee;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+canvas{display:block}#game{position:fixed;inset:0;display:none}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 2px 4px #000}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-size:11px;letter-spacing:2px;color:var(--gold);font-weight:bold}.stat{background:#080b0dcc;border:1px solid #ffffff22;border-radius:8px;padding:8px 10px;font-size:12px} #ammoPanel{min-width:118px;text-align:right;border:1px solid #d8ad57aa;background:linear-gradient(135deg,#171b1dcc,#080b0df2);padding:9px 12px;border-radius:10px;box-shadow:0 4px 18px #0009} #weaponName{font-size:10px;letter-spacing:2px;color:#d8ad57;font-weight:bold} #ammoCount{font-size:25px;line-height:1.05;font-weight:900;letter-spacing:1px;margin-top:3px} #ammoCount small{font-size:14px;color:#aaa;font-weight:600} #ammoLabel{font-size:9px;letter-spacing:1.5px;color:#aaa;margin-top:4px}
+#message{position:absolute;top:18%;left:50%;transform:translateX(-50%);width:90%;text-align:center;font-size:14px;color:#f3e6c9}
+.bottom{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+#health{width:130px;height:9px;background:#333;border:1px solid #777;border-radius:8px;overflow:hidden;margin-top:5px}#hp{height:100%;width:100%;background:#b53b32}
+.controls{pointer-events:auto;display:flex;gap:8px;align-items:end;flex-wrap:wrap;justify-content:flex-end}.ctrl{background:#101820c9;border:1px solid #ffffff55;color:white;border-radius:50%;width:56px;height:56px;font-weight:bold;font-size:12px;touch-action:none}.ctrl:active{background:#76552a}
+#stick{position:fixed;bottom:24px;left:20px;width:120px;height:120px;border-radius:50%;background:#ffffff18;border:1px solid #ffffff55;display:none;pointer-events:auto}
+#nub{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#d8ad5799;border:1px solid #fff8}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#252a2b 0%,#090b0d 70%);padding:20px}
+.panel{width:min(480px,100%);background:linear-gradient(145deg,#171d20,#090b0d);border:1px solid #8e713e;border-radius:14px;padding:26px 22px;box-shadow:0 18px 70px #000;text-align:center}
+.kicker{font-size:10px;letter-spacing:4px;color:var(--gold);font-weight:bold}.logo{font-size:clamp(32px,9vw,52px);line-height:.95;font-weight:900;letter-spacing:-2px;margin:14px 0}.logo span{color:var(--red)}.sub{font-size:12px;color:#b7b9b8;letter-spacing:2px;margin-bottom:25px}
+button.menu{width:100%;padding:14px;margin:6px 0;background:#1a2226;color:#eee;border:1px solid #77613b;border-radius:7px;font-size:14px;font-weight:bold;letter-spacing:1px}
+button.menu.primary{background:#8c2824;border-color:#bd6654}.small{font-size:11px;color:#999;line-height:1.5;margin-top:15px}
+#pause{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center;padding:20px}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;pointer-events:none;opacity:.95}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 1px 4px #000}#crosshair:before{width:2px;height:24px;left:12px;top:1px}#crosshair:after{height:2px;width:24px;left:1px;top:12px}#crosshair.lock:before,#crosshair.lock:after{background:#ed5549}#interactPrompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:#080b0de8;border:1px solid #d8ad57aa;border-radius:7px;padding:8px 12px;font-size:12px;display:none;white-space:nowrap}#hint{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);background:#080b0dcc;padding:8px 12px;border-radius:6px;font-size:12px;text-align:center;max-width:90%}
+@media(min-width:700px){#stick{display:none!important}.ctrl{width:62px;height:62px}}
+</style>
+</head>
+<body>
+<div id="overlay"><div class="panel">
+<div class="kicker">A KING KITA MEDIA GROUP PRODUCTION</div>
+<div class="logo">LAST HOUSE<br><span>STANDING</span></div>
+<div class="sub">SURVIVAL STARTS NOW</div>
+<button class="menu primary" id="campaign">START CAMPAIGN — PROLOGUE</button>
+<button class="menu" id="endless">ENDLESS SURVIVAL</button>
+<div class="small">EARLY PLAYABLE PROTOTYPE · BUILD 06<br>Headphones recommended. Stay alive.</div>
+</div></div>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div><div class="brand">LAST HOUSE STANDING</div><div class="stat" id="mode">PROLOGUE</div></div><div style="display:flex;gap:7px;align-items:center"><div class="stat" id="padstatus">CONTROLLER: NOT CONNECTED</div><div id="ammoPanel"><div id="weaponName">HANDGUN</div><div id="ammoCount">9 <small>/ 18</small></div><div id="ammoLabel">MAGAZINE / RESERVE</div></div></div></div>
+ <div id="message"></div><div id="crosshair"></div><div id="interactPrompt">E · INTERACT</div>
+ <div class="bottom"><div class="stat"><div>HEALTH <b id="hpnum">100</b></div><div id="health"><div id="hp"></div></div><div style="margin-top:6px">SUPPLIES <b id="supplies">0</b></div></div>
+ <div class="controls"><button class="ctrl" id="reload">RELOAD<br><small>X</small></button><button class="ctrl" id="scavenge">SEARCH<br><small>B</small></button><button class="ctrl" id="fire">FIRE<br><small>R2</small></button><button class="ctrl" id="melee">MELEE<br><small>R1 / F</small></button><button class="ctrl" id="interact">USE<br><small>Y / E</small></button><button class="ctrl" id="aim">AIM<br><small>L2</small></button><button class="ctrl" id="pausebtn">Ⅱ</button></div></div>
+ <div id="hint">Move: left stick / WASD · Aim: L2 / AIM · Fire: R2 · Melee: R1 / F · Use doors/windows: Y / E</div>
+</div>
+<div id="stick"><div id="nub"></div></div>
+<div id="pause"><div class="panel"><div class="kicker">TAKE A BREATH</div><div class="logo" style="font-size:34px">PAUSED</div><button class="menu primary" id="resume">RESUME</button><button class="menu" id="home">MAIN MENU</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const overlay=document.getElementById('overlay'),gameEl=document.getElementById('game'),hud=document.getElementById('hud');
+let scene,camera,renderer,clock,player,keys={},zombies=[],bullets=[],walls=[],door,doorOpen=false,windowObjects=[],aiming=false,weaponRig,mode='PROLOGUE',health=100,ammo=9,reserve=18,supplies=0,wave=1,paused=false,dead=false,spawnTimer=0,lookX=0,lookY=0,moveX=0,moveY=0,searches=0,meleeCooldown=0,spawnBatch=0,growlTimer=2.5;
+const msg=document.getElementById('message');
+function say(t){msg.textContent=t;setTimeout(()=>{if(msg.textContent===t)msg.textContent=''},3600)}
+let audioCtx=null,lastGrowlAt=0;
+function initAudio(){
+ try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();}if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}
+}
+function gunshotSound(){
+ if(!audioCtx)return;
+ const t=audioCtx.currentTime;
+ const noise=audioCtx.createBufferSource(),buf=audioCtx.createBuffer(1,audioCtx.sampleRate*.16,audioCtx.sampleRate),data=buf.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);
+ noise.buffer=buf;
+ const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.setValueAtTime(1800,t);filter.frequency.exponentialRampToValueAtTime(180,t+.14);
+ const gain=audioCtx.createGain();gain.gain.setValueAtTime(.75,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
+ noise.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);noise.start(t);noise.stop(t+.17);
+ const osc=audioCtx.createOscillator(),og=audioCtx.createGain();osc.type='sine';osc.frequency.setValueAtTime(95,t);osc.frequency.exponentialRampToValueAtTime(38,t+.12);og.gain.setValueAtTime(.35,t);og.gain.exponentialRampToValueAtTime(.001,t+.14);osc.connect(og);og.connect(audioCtx.destination);osc.start(t);osc.stop(t+.15);
+}
+function zombieGrowl(){
+ if(!audioCtx||!zombies.length)return;
+ const t=audioCtx.currentTime;
+ const nearest=zombies.reduce((best,z)=>{const d=Math.hypot(z.g.position.x-player.x,z.g.position.z-player.z);return d<best.d?{z,d}:best},{z:null,d:Infinity});
+ if(!nearest.z||nearest.d>24)return;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+ const volume=Math.max(.025,.16*(1-nearest.d/30));
+ osc.type='sawtooth';osc.frequency.setValueAtTime(75+Math.random()*35,t);osc.frequency.linearRampToValueAtTime(42+Math.random()*18,t+1.0);
+ filter.type='lowpass';filter.frequency.value=420;
+ gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(volume,t+.12);gain.gain.linearRampToValueAtTime(.001,t+1.15);
+ osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+1.2);
+}
+
+function box(w,h,d,color,x,y,z){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.9}));m.position.set(x,y,z);scene.add(m);return m}
+function makeZombie(x,z){
+ const roll=Math.random();
+ const kind=roll<.48?'WALKER':roll<.73?'RUNNER':roll<.91?'BRUTE':'CRAWLER';
+ const cfg={
+  WALKER:{skin:0x66705d,cloth:0x282b29,hp:2,speed:1.05,scale:1,damage:7},
+  RUNNER:{skin:0x8a735e,cloth:0x4b2926,hp:1,speed:2.35,scale:.92,damage:9},
+  BRUTE:{skin:0x505b4b,cloth:0x171b1a,hp:6,speed:.68,scale:1.42,damage:13},
+  CRAWLER:{skin:0x7a8064,cloth:0x38382f,hp:2,speed:1.55,scale:.62,damage:5}
+ }[kind];
+ let g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:cfg.skin}),dark=new THREE.MeshStandardMaterial({color:cfg.cloth});
+ let torso=new THREE.Mesh(new THREE.BoxGeometry(.65,1,.35),dark);torso.position.y=kind==='CRAWLER'?.55:1.15;g.add(torso);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),skin);head.position.y=kind==='CRAWLER'?1.0:1.85;g.add(head);
+ for(let side of [-1,1]){
+  let leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.7,.22),dark);leg.position.set(side*.18,kind==='CRAWLER'?.15:.35,0);g.add(leg);
+  let arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.75,.2),skin);arm.position.set(side*.42,kind==='CRAWLER'?.55:1.18,.03);arm.rotation.z=side*.3;g.add(arm)
+ }
+ g.scale.setScalar(cfg.scale);g.position.set(x,0,z);scene.add(g);
+ zombies.push({g,hp:cfg.hp,maxHp:cfg.hp,speed:cfg.speed,damage:cfg.damage,kind,hit:0});
+}
+function build(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x69716e);scene.fog=new THREE.Fog(0x69716e,18,65);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,5);camera.rotation.order='YXZ';
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);gameEl.innerHTML='';gameEl.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xb9c8d0,0x35302a,2));let sun=new THREE.DirectionalLight(0xffe1b2,2);sun.position.set(-5,12,7);scene.add(sun);
+ let ground=box(100,.2,100,0x454a43,0,-.15,0);
+ // Enclosed home with a working front door and breakable side windows.
+ box(8.4,.18,13,0x77756d,0,-.02,-1.5);
+ // rear wall and roofline
+ box(8.4,3.2,.3,0xb5a58b,0,1.5,-8);box(8.4,.3,5,0x4c3d34,0,3.25,-7.2);
+ // left/right walls are built around window openings
+ box(.3,3.2,4.1,0xb5a58b,-4.2,1.5,-5.45);box(.3,3.2,4.1,0xb5a58b,-4.2,1.5,2.45);
+ box(.3,3.2,4.1,0xb5a58b,4.2,1.5,-5.45);box(.3,3.2,4.1,0xb5a58b,4.2,1.5,2.45);
+ for(let side of [-1,1]){
+   box(.3,.85,3.8,0xb5a58b,side*4.2,.43,-1.5);box(.3,1.25,3.8,0xb5a58b,side*4.2,2.58,-1.5);
+   let pane=box(.07,1.1,2.8,0x7aa0ad,side*4.2,1.65,-1.5);pane.material=new THREE.MeshStandardMaterial({color:0x8eb7c3,transparent:true,opacity:.48,roughness:.2});
+   windowObjects.push({mesh:pane,side,z:-1.5,broken:false});
+ }
+ // Front wall has a doorway gap; the door swings outward on a hinge.
+ box(3.45,3.2,.3,0xb5a58b,-2.475,1.5,5);box(3.45,3.2,.3,0xb5a58b,2.475,1.5,5);box(1.5,.72,.3,0xb5a58b,0,2.84,5);
+ door=new THREE.Group();door.position.set(-.68,0,5.02);let slab=box(1.36,2.35,.13,0x382d27,.68,1.18,0);door.add(slab);let knob=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),new THREE.MeshStandardMaterial({color:0xd8ad57}));knob.position.set(1.18,1.15,.1);door.add(knob);scene.add(door);doorOpen=false;
+ // Front windows remain visible and can be smashed to create escape openings.
+ for(let x of [-2.65,2.65]){let pane=box(.95,1.05,.07,0x263a43,x,1.8,5.18);pane.material=new THREE.MeshStandardMaterial({color:0x83a9b2,transparent:true,opacity:.5});windowObjects.push({mesh:pane,side:0,z:5.18,x,broken:false,front:true});}
+ box(8.6,.18,.35,0x302923,0,3.18,5.08);
+ // wrecks, fences, neighboring houses, street props
+ for(let i=0;i<7;i++){let x=(i%2?1:-1)*(8+Math.random()*7),z=-8-Math.random()*28;box(4,1.4,2,0x353b3c,x,.7,z);box(1.7,.55,1.7,0x1e2529,x,.3,z)}
+ for(let x of [-14,14]){box(.25,2,42,0x4d514b,x,1,-22);for(let z=-3;z>-43;z-=3)box(.3,2.3,.3,0x77766c,x,1,z)}
+ // interior cover / debris
+ for(let i=0;i<10;i++){let x=Math.random()*7-3.5,z=-Math.random()*8;box(.5,.4,.5,0x51483b,x,.25,z)}
+ player={x:0,z:1.5,yaw:0,pitch:0};camera.position.set(0,1.65,1.5);
+ // First-person handgun model, attached to the camera so the player sees their weapon.
+ weaponRig=new THREE.Group();let gunBody=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.55),new THREE.MeshStandardMaterial({color:0x202427,metalness:.55,roughness:.35}));gunBody.position.set(.32,-.28,-.55);weaponRig.add(gunBody);let barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.38,10),new THREE.MeshStandardMaterial({color:0x090b0d,metalness:.7}));barrel.rotation.x=Math.PI/2;barrel.position.set(.32,-.235,-.98);weaponRig.add(barrel);let grip=new THREE.Mesh(new THREE.BoxGeometry(.13,.28,.16),new THREE.MeshStandardMaterial({color:0x4a3023}));grip.position.set(.32,-.46,-.43);grip.rotation.x=-.2;weaponRig.add(grip);camera.add(weaponRig);
+ for(let i=0;i<8;i++)makeZombie((Math.random()-.5)*24,-10-Math.random()*25);
+ clock=new THREE.Clock();animate();
+}
+function updateHUD(){document.getElementById('ammoCount').innerHTML=ammo+' <small>/ '+reserve+'</small>';document.getElementById('weaponName').textContent='HANDGUN + MELEE';document.getElementById('hpnum').textContent=Math.max(0,Math.round(health));document.getElementById('hp').style.width=Math.max(0,health)+'%';document.getElementById('supplies').textContent=supplies}
+function start(m){initAudio();mode=m;overlay.style.display='none';gameEl.style.display='block';hud.style.display='block';document.getElementById('mode').textContent=m==='PROLOGUE'?'CAMPAIGN · PROLOGUE':'ENDLESS · WAVE 1';document.getElementById('padstatus').textContent='CONTROLLER: NOT CONNECTED';health=100;ammo=9;reserve=18;supplies=0;wave=1;dead=false;paused=false;zombies=[];build();updateHUD();if(m==='PROLOGUE')say('Roland wakes on the living-room floor. The house is quiet… too quiet.');else say('No rescue is coming. Hold the line.');}
+function shoot(){if(paused||dead)return;if(ammo<=0){say('CLICK. Empty. Reload.');return}ammo--;updateHUD();gunshotSound();let dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);let origin=camera.position.clone();let hit=null,dist=999;for(let z of zombies){let p=z.g.position.clone().add(new THREE.Vector3(0,1.1,0));let to=p.clone().sub(origin);let along=to.dot(dir);let side=to.clone().sub(dir.clone().multiplyScalar(along)).length();if(along>0&&side<.65&&along<dist){hit=z;dist=along}}if(hit&&dist<24){hit.hp--;hit.g.position.addScaledVector(dir,.35);if(hit.hp<=0){scene.remove(hit.g);zombies.splice(zombies.indexOf(hit),1);supplies+=1;updateHUD();say('Infected eliminated. Supplies recovered.')}}}
+function melee(){
+ if(paused||dead||meleeCooldown>0)return;
+ meleeCooldown=0.72;
+ if(audioCtx){const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.16);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.19)}
+ const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
+ let target=null,best=2.25;
+ for(const z of zombies){
+  const v=z.g.position.clone().add(new THREE.Vector3(0,z.kind==='CRAWLER'?.55:1.0,0)).sub(camera.position);
+  const d=v.length(),dot=dir.dot(v.clone().normalize());
+  if(d<best&&dot>.25){best=d;target=z}
+ }
+ if(target){
+  target.hp-=target.kind==='BRUTE'?1:3;
+  if(target.hp<=0){scene.remove(target.g);zombies.splice(zombies.indexOf(target),1);supplies++;updateHUD();say(target.kind==='BRUTE'?'Brute staggered and finished!':'Melee takedown!')}
+  else say(target.kind==='BRUTE'?'The brute absorbs the hit!':'Zombie struck!');
+ }else say('Melee swing — no target in reach.');
+}
+function nearestInteractable(){let best=null,bestD=2.7;let forward=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);let origin=camera.position.clone();if(door){let p=door.position.clone().add(new THREE.Vector3(.6,1.1,0));let v=p.clone().sub(origin),d=v.length();if(d<bestD&&forward.dot(v.normalize())>.45){best={type:'door',obj:door,d};bestD=d;}}
+ for(let w of windowObjects){if(w.broken)continue;let p=w.mesh.position.clone();let v=p.clone().sub(origin),d=v.length();if(d<bestD&&forward.dot(v.normalize())>.35){best={type:'window',obj:w,d};bestD=d;}}
+ return best;}
+function interact(){if(paused||dead)return;let target=nearestInteractable();if(!target){say('Nothing close enough to use.');return;}if(target.type==='door'){doorOpen=!doorOpen;door.rotation.y=doorOpen?-Math.PI/2:0;say(doorOpen?'Front door opened. Watch the entrance.':'Front door closed.');}
+ else {target.obj.broken=true;scene.remove(target.obj.mesh);say('Glass shatters. The window is now an opening.');}}
+function setAim(v){aiming=v;if(weaponRig){weaponRig.position.set(0,0,0);weaponRig.scale.setScalar(v?.82:1);weaponRig.position.x=v?-.12:0;weaponRig.position.y=v?.03:0;}camera.fov=v?48:72;camera.updateProjectionMatrix();document.getElementById('aim').style.background=v?'#76552a':'#101820c9';}
+function reload(){if(ammo>=9||reserve<=0)return;let n=Math.min(9-ammo,reserve);ammo+=n;reserve-=n;updateHUD();say('Magazine topped up.')}
+function search(){if(paused||dead)return;searches++;if(Math.random()<.72){let n=1+Math.floor(Math.random()*4);supplies+=n;reserve+=Math.random()<.5?3:0;say('You search the wreckage: +'+n+' supplies.')}else say('Nothing useful. Just blood and broken glass.');updateHUD()}
+function deadZone(v){return Math.abs(v)<.18?0:v}
+function pollController(dt){if(!navigator.getGamepads)return;let pads=navigator.getGamepads();let gp=activePad!==null?(pads[activePad]||null):Array.from(pads).find(p=>p&&p.connected);if(!gp){activePad=null;document.getElementById('padstatus').textContent='CONTROLLER: NOT CONNECTED';return}activePad=gp.index;document.getElementById('padstatus').textContent='CONTROLLER: CONNECTED';let a=gp.axes||[],b=gp.buttons||[];let pressed=i=>!!(b[i]&&(b[i].pressed||b[i].value>.55));let edge=i=>pressed(i)&&!prevPadButtons[i];
+// Standard mapping: left stick move, right stick look, R2 (button 7) fire, X reload, B search, Start pause.
+let lx=deadZone(a[0]||0),ly=deadZone(a[1]||0),rx=deadZone(a[2]||0),ry=deadZone(a[3]||0);moveX=lx;moveY=-ly; // left stick: right/left strafe, up/down forward/backif(!paused&&!dead){player.yaw-=rx*dt*2.5;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch-ry*dt*1.8));if(edge(7))shoot();if(edge(5))melee();if(edge(2))reload();if(edge(1))search();if(edge(3))interact();if(edge(9))togglePause();setAim(pressed(6))}prevPadButtons=b.map(x=>!!(x&&(x.pressed||x.value>.55)));}
+window.addEventListener('gamepadconnected',e=>{activePad=e.gamepad.index;document.getElementById('padstatus').textContent='CONTROLLER: CONNECTED';say('Controller connected: '+e.gamepad.id)});window.addEventListener('gamepaddisconnected',e=>{if(activePad===e.gamepad.index){activePad=null;moveX=moveY=0;prevPadButtons=[];document.getElementById('padstatus').textContent='CONTROLLER: NOT CONNECTED';say('Controller disconnected')}});
+function animate(){if(!renderer)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);pollController(dt);if(!paused&&!dead){let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+moveY,side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+moveX;let f=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),r=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));player.x+= (f.x*forward+r.x*side)*dt*4;player.z+=(f.z*forward+r.z*side)*dt*4;// Keep the player inside solid walls, except through an opened door or smashed window.
+ let inDoorway=Math.abs(player.x)<.72&&doorOpen;
+ let throughFront=player.z>4.25&&inDoorway;
+ if(player.z>4.25&&!throughFront)player.z=4.25;
+ if(player.z< -7.35)player.z=-7.35;
+ if(player.x>3.55){let gap=windowObjects.some(w=>w.broken&&w.side===1&&Math.abs(player.z-w.z)<1.8);if(!gap)player.x=3.55;}
+ if(player.x< -3.55){let gap=windowObjects.some(w=>w.broken&&w.side===-1&&Math.abs(player.z-w.z)<1.8);if(!gap)player.x=-3.55;}
+ if(player.z>5.2)player.z=Math.min(player.z,12);if(player.x>12)player.x=12;if(player.x< -12)player.x=-12;
+ camera.position.set(player.x,1.65,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+ let target=nearestInteractable();let prompt=document.getElementById('interactPrompt');prompt.style.display=target?'block':'none';if(target)prompt.textContent=target.type==='door'?(doorOpen?'E / Y · CLOSE DOOR':'E / Y · OPEN DOOR'):'E / Y · BREAK WINDOW';
+ let aimDir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion),aimHit=zombies.some(z=>{let v=z.g.position.clone().add(new THREE.Vector3(0,1.1,0)).sub(camera.position),along=v.dot(aimDir);return along>0&&along<28&&v.clone().sub(aimDir.clone().multiplyScalar(along)).length()<.65});document.getElementById('crosshair').classList.toggle('lock',aimHit);
+ for(let z of zombies){let dx=player.x-z.g.position.x,dz=player.z-z.g.position.z,d=Math.hypot(dx,dz);if(d>1.25){z.g.position.x+=dx/d*z.speed*dt;z.g.position.z+=dz/d*z.speed*dt;z.g.rotation.y=Math.atan2(dx,dz)}else{z.hit+=dt;if(z.hit>1.2){health-=z.damage||7;z.hit=0;updateHUD();if(health<=0){dead=true;say('ROLAND HAS FALLEN. The house did not hold.');setTimeout(()=>{document.getElementById('pause').style.display='flex';document.querySelector('#pause .kicker').textContent='GAME OVER';document.querySelector('#pause .logo').textContent='YOU DIED';document.getElementById('resume').style.display='none'},900)}}}}
+ if(meleeCooldown>0)meleeCooldown=Math.max(0,meleeCooldown-dt);growlTimer-=dt;if(growlTimer<=0){zombieGrowl();growlTimer=3.5+Math.random()*4.5;}
+ spawnTimer+=dt;
+ if(spawnTimer>4.8){
+  spawnTimer=0;spawnBatch++;
+  const count=Math.min(2+Math.floor(wave/2),7);
+  for(let i=0;i<count;i++){
+   const angle=Math.random()*Math.PI*2,rad=15+Math.random()*12;
+   makeZombie(player.x+Math.cos(angle)*rad,player.z+Math.sin(angle)*rad);
+  }
+  if(spawnBatch%4===0){wave++;document.getElementById('mode').textContent=(mode==='ENDLESS'?'ENDLESS':'CAMPAIGN')+' · ROUND '+wave;say('ROUND '+wave+' — MORE INFECTED ARE CLOSING IN.')}
+ }
+ }renderer.render(scene,camera)}
+function togglePause(){if(dead)return;paused=!paused;document.getElementById('pause').style.display=paused?'flex':'none'}
+document.getElementById('campaign').onclick=()=>start('PROLOGUE');document.getElementById('endless').onclick=()=>start('ENDLESS');document.getElementById('fire').onclick=shoot;document.getElementById('melee').onclick=melee;document.getElementById('reload').onclick=reload;document.getElementById('scavenge').onclick=search;document.getElementById('interact').onclick=interact;document.getElementById('aim').onclick=()=>setAim(!aiming);document.getElementById('pausebtn').onclick=togglePause;document.getElementById('resume').onclick=()=>{paused=false;document.getElementById('pause').style.display='none'};document.getElementById('home').onclick=()=>location.reload();
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')shoot();if(e.code==='KeyR')reload();if(e.code==='KeyE')interact();if(e.code==='KeyQ')search();if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);
+let dragging=false,lastX=0,lastY=0;let activePad=null,prevPadButtons=[];rendererless();function rendererless(){document.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.target.id==='stick')return;dragging=true;lastX=e.clientX;lastY=e.clientY});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(dragging&&camera&&!paused){player.yaw-=(e.clientX-lastX)*.004;player.pitch=Math.max(-1.2,Math.min(1.2,player.pitch-(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}})}
+let stick=document.getElementById('stick'),nub=document.getElementById('nub'),sid=null;stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e)});stick.addEventListener('pointerup',()=>{sid=null;moveX=moveY=0;nub.style.transform='translate(0,0)'});function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-(r.left+60),y=e.clientY-(r.top+60),d=Math.hypot(x,y),k=Math.min(1,48/(d||1));x*=k;y*=k;moveX=x/48;moveY=-y/48;nub.style.transform=`translate(${x}px,${y}px)`}
+addEventListener('resize',()=>{if(renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
+})();
+</script>
+</body></html>
